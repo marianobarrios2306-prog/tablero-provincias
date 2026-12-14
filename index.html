@@ -96,6 +96,7 @@ ul{margin:0;padding-left:18px;display:grid;gap:5px}
 [data-d=b] .pg .w6{grid-column:span 4}
 [data-d=b] .pg :is(.w12,.hp){grid-column:span 8}
 [data-d=b] .pg .wf{grid-column:1/-1}
+.vs{display:flex;flex-wrap:wrap;gap:6px}.vs button{font-size:14px;min-height:36px;padding:4px 13px;border-radius:18px;border:1px solid var(--line);color:var(--ink);background:none}.vs button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:500}[data-d=b] .vs button[aria-pressed=true]{color:#04102c}
 @media(max-width:1000px){
 [data-d=a] .kp{grid-column:span 6}
 [data-d=a] :is(.mp,.rkc,.sd,.w6){grid-column:1/-1}
@@ -110,7 +111,7 @@ ul{margin:0;padding-left:18px;display:grid;gap:5px}
 [data-d=a] #app{grid-template-columns:minmax(0,1fr);padding:12px 12px 92px;gap:12px}
 [data-d=a] .g{gap:12px}
 [data-d=a] nav{position:fixed;z-index:5;top:auto;bottom:10px;left:12px;right:12px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:6px}
-[data-d=a] nav button{width:100%;min-height:52px;border-radius:20px;padding:2px}
+[data-d=a] nav button{width:100%;min-height:52px;border-radius:20px;padding:2px 0;font-size:11px}
 [data-d=a] .hero{flex-direction:column;align-items:flex-start;padding:22px}
 [data-d=a] .hero .sil{right:-10px}
 [data-d=a] .mp .map,[data-d=b] .mp .map{height:500px}
@@ -131,7 +132,12 @@ const IND={
  pp:{t:'Pobreza',c:'Pobreza',v:p=>big(p,'pp'),n:AR.pp,s:'INDEC, EPH, 1.er semestre 2026, personas',ag:1,ic:'<path d="M3 11l9-7 9 7M6 10v10h12V10M10 20v-6h4v6"/>'},
  vs:{t:'Empleo registrado',c:'Empleo',v:p=>p.vs,n:AR.vs,s:'SIPA, sector privado, variación noviembre 2023 - agosto 2026, sin estacionalidad',ic:'<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>'},
  x:{t:'Exportaciones',c:'Exporta',v:p=>p.x,n:AR.x,s:'INDEC, año 2025, en millones de dólares',usd:1,ic:'<path d="M3 15h18l-2 5H5zM6 15V9h5v6M11 11h6v4"/>'},
- sal:{t:'Sin cobertura de salud',c:'Salud',v:p=>p.sal[2],n:AR.sal[2],s:'INDEC, Censo 2022. Sin obra social, prepaga ni plan estatal',ic:'<path d="M12 4v16M4 12h16"/>'}};
+ sal:{t:'Sin cobertura de salud',c:'Salud',v:p=>p.sal[2],n:AR.sal[2],s:'INDEC, Censo 2022. Sin obra social, prepaga ni plan estatal',ic:'<path d="M12 4v16M4 12h16"/>'},
+ ed:{t:'Nunca asistió a la escuela',c:'Educación',b:'Nunca asistió',v:p=>p.asi[2],n:AR.asi[2],s:'INDEC, Censo 2022. Porcentaje de la población de todas las edades, incluidos los chicos que todavía no empezaron',ic:'<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6"/>'},
+ te:{t:'Terciario completo',b:'Terciario',de:'ed',v:p=>p.ter[1],n:AR.ter[1],s:'INDEC, Censo 2022. Porcentaje que terminó, entre quienes llegaron al terciario como máximo nivel y ya no asisten'},
+ un:{t:'Universitario completo',b:'Universitario',de:'ed',v:p=>p.uni[1],n:AR.uni[1],s:'INDEC, Censo 2022. Porcentaje que terminó, entre quienes llegaron a la universidad como máximo nivel y ya no asisten'}};
+const raiz=k=>IND[k].de||k,BOT=Object.entries(IND).filter(([,i])=>!i.de);
+const vistas=k=>IND[raiz(k)].b?`<div class="vs">${Object.entries(IND).filter(([q])=>raiz(q)==raiz(k)).map(([q,i])=>`<button data-i="${q}" aria-pressed="${q==k}">${i.b}</button>`).join('')}</div>`:'';
 let d='a',ind='d',prov=null;
 const MODO={a:'claro',b:'oscuro'};
 try{if(localStorage.getItem('modo')=='oscuro')d='b'}catch{}
@@ -146,7 +152,7 @@ const map=k=>`<div class="map"><svg viewBox="0 0 ${D.m.vb.join(' ')}" role="img"
 const rank=k=>{const L=names.slice().sort((a,b)=>IND[k].v(P[b])-IND[k].v(P[a])),[a,b]=scale(k),lo=Math.min(0,a),w=b-lo;
  return`<div class="rk">${L.map(n=>{const v=IND[k].v(P[n]),neg=v<0,l=(Math.min(v,0)-lo)/w*100;return`<button data-p="${n}"><span>${n==CABA?'CABA':n}</span><span class="tr"><i style="left:${l}%;width:${Math.max(.6,Math.abs(v)/w*100)}%;background:var(${neg?'--bad':'--ac'})${neg?';border-radius:4px 0 0 4px':''}"></i></span><b>${sv(k,v)}</b></button>`}).join('')}</div>`};
 const kpi=(t,v,s)=>`<div class="card kp"><span>${t}</span><span class="n">${v}</span><small>${s}</small></div>`;
-const chips=()=>`<div class="ch">${Object.entries(IND).map(([k,i])=>`<button data-i="${k}" aria-pressed="${k==ind}">${i.t}</button>`).join('')}</div>`;
+const chips=()=>`<div class="ch">${BOT.map(([k,i])=>`<button data-i="${k}" aria-pressed="${k==raiz(ind)}">${i.b?i.c:i.t}</button>`).join('')}</div>`;
 const sil=n=>`<svg class="sil" aria-hidden="true" data-sil="1"><path d="${D.m.prov[n].d}"/></svg>`;
 const cmp=(rows,mx)=>`<div class="cmp">${rows.map(([n,v,m])=>`<div><span>${n}</span><span class="tr"><i style="left:0;width:${v/mx*100}%;background:var(${m?'--ac':'--oth'})"></i></span><b>${f(v)}%</b></div>`).join('')}</div>`;
 const SER={s:{t:i=>mes(i),u:'',n:'Total país'},ds:{t:i=>D.te[i],u:'%',n:'Total 31 aglomerados'},es:{t:i=>D.te[i],u:'%',n:'Total 31 aglomerados'},ps:{t:i=>D.tp[i],u:'%',n:'Total 31 aglomerados'},is_:{t:i=>D.tp[i],u:'%',n:'Total 31 aglomerados'}};
@@ -192,12 +198,12 @@ function pobl(){const L=names.slice().sort((a,b)=>P[b].pob-P[a].pob).slice(0,5);
 const nacLine=()=>`<section class="card"><header><h3>Empleo privado registrado, total país</h3></header>${line('')}<p class="src">Fuente: SIPA, sin estacionalidad, hasta agosto 2026</p></section>`;
 const T={
  a(){
-  const nav=`<nav aria-label="Indicadores">${prov?'<button data-home="1"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Volver</button>':''}${Object.entries(IND).map(([k,i])=>`<button data-i="${k}" aria-pressed="${!prov&&k==ind}"><svg viewBox="0 0 24 24">${i.ic}</svg>${i.c}</button>`).join('')}</nav>`;
+  const nav=`<nav aria-label="Indicadores">${prov?'<button data-home="1"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Volver</button>':''}${BOT.map(([k,i])=>`<button data-i="${k}" aria-pressed="${!prov&&k==raiz(ind)}"><svg viewBox="0 0 24 24">${i.ic}</svg>${i.c}</button>`).join('')}</nav>`;
   if(prov)return nav+`<div class="g"><div class="hero">${sil(prov)}<div><h1>${prov}</h1><p>${sub(prov)}</p></div><div class="ac">${modo()}${pdf()}</div></div>${pk(prov)}${secs(prov).map(card).join('')}</div>`;
-  return nav+`<div class="g"><div class="hero"><div><h1>Las 24 provincias en datos</h1><p>Tocá una provincia para abrir su perfil completo</p></div><div class="ac">${modo()}</div></div>${nk()}<section class="card mp"><header><h3>${IND[ind].t}</h3>${leg(ind)}</header>${map(ind)}</section><section class="card rkc"><header><h3>De mayor a menor</h3><small>País: ${sv(ind,IND[ind].n)}</small></header>${rank(ind)}<p class="src">${note(ind)}</p></section><div class="sd">${nacLine()}${pobl()}</div></div>`},
+  return nav+`<div class="g"><div class="hero"><div><h1>Las 24 provincias en datos</h1><p>Tocá una provincia para abrir su perfil completo</p></div><div class="ac">${modo()}</div></div>${nk()}<section class="card mp"><header><h3>${IND[ind].t}</h3>${leg(ind)}</header>${vistas(ind)}${map(ind)}</section><section class="card rkc"><header><h3>De mayor a menor</h3><small>País: ${sv(ind,IND[ind].n)}</small></header>${rank(ind)}<p class="src">${note(ind)}</p></section><div class="sd">${nacLine()}${pobl()}</div></div>`},
  b(){
   if(prov)return`<div class="top">${back}<div class="ac">${modo()}${pdf()}</div></div><div class="pg"><section class="card id">${sil(prov)}<h1>${prov}</h1><p class="mu">${sub(prov)}</p></section>${pk(prov)}${secs(prov).map((s,i)=>card(i?s:[s[0],'hp',s[2],s[3]])).join('')}</div>`;
-  return`<div class="top"><h1>Las 24 provincias en datos</h1>${modo()}</div>${chips()}<div class="g"><section class="card"><header><h3>${IND[ind].t}</h3><small>País: ${sv(ind,IND[ind].n)}</small></header>${rank(ind)}</section><section class="card mp">${map(ind)}${leg(ind)}<p class="src">${note(ind)}</p></section><div class="sd"><div class="ks">${nk()}</div>${nacLine()}${pobl()}</div></div>`}};
+  return`<div class="top"><h1>Las 24 provincias en datos</h1>${modo()}</div>${chips()}<div class="g"><section class="card"><header><h3>${IND[ind].t}</h3><small>País: ${sv(ind,IND[ind].n)}</small></header>${vistas(ind)}${rank(ind)}</section><section class="card mp">${map(ind)}${leg(ind)}<p class="src">${note(ind)}</p></section><div class="sd"><div class="ks">${nk()}</div>${nacLine()}${pobl()}</div></div>`}};
 const MES='ene feb mar abr may jun jul ago sep oct nov dic'.split(' '),mes=i=>MES[(10+i)%12]+' '+(2023+Math.floor((10+i)/12)),tp=$('#tip'),hide=()=>{tp.style.display='none'};
 function tip(e,t){tp.textContent=t;tp.style.display='block';const w=tp.offsetWidth;tp.style.left=Math.min(innerWidth-w-8,Math.max(8,e.clientX-w/2))+'px';tp.style.top=Math.max(8,e.clientY-tp.offsetHeight-14)+'px'}
 function draw(){
